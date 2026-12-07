@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: team-platform
+  # 默认使用本机 MySQL(读取 application-mysql.yml)
+  # 没有 MySQL 时可切回内存库:java -jar app.jar --spring.profiles.active=h2
+  profiles:
+    default: mysql
+  sql:
+    init:
+      mode: always
+      encoding: utf-8
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+
+server:
+  port: 8080
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+logging:
+  level:
+    com.competition.team: info
+
+app:
+  ai:
+    # AI 配置中 API Key 的加密密钥,优先读取环境变量 AI_CONFIG_SECRET;
+    # 未设置时回退使用 JWT 密钥派生,生产环境建议单独配置并妥善保管
+    secret-key: ${AI_CONFIG_SECRET:}
+  jwt:
+    # HS256 密钥(Base64,至少 256 位)。优先使用环境变量 JWT_SECRET,未设置时回退到演示密钥
+    secret: ${JWT_SECRET:Y2hlbmd4aWFvLXRlYW0tcGxhdGZvcm0tanNvbi1zZWNyZXQta2V5LTIwMjYtdmVyc2lvbi1vbmUtYXQtbGVhc3QtMzItYnl0ZXM=}
+    expire-ms: ${JWT_EXPIRE_MS:86400000}  # 默认 24 小时
+  cors:
+    # 允许跨域的前端来源,多个用逗号分隔;生产环境可用 CORS_ALLOWED_ORIGINS 覆盖
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  upload:
+    # 成果附件存储目录(相对 jar 运行目录或绝对路径)
+    dir: uploads

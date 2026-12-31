@@ -1,0 +1,102 @@
+version: '2.0'
+name: team-platform-ci
+
+# CodeArts 流水线:前端构建 → 后端打包 → 镜像构建 → 部署
+# 说明:执行前需在流水线变量中配置 REGION / IMAGE_REPO / IMAGE_TAG / DEPLOY_HOST / DEPLOY_USER
+
+stages:
+  - stage: build
+    name: 构建
+    jobs:
+      - job: frontend
+        name: 前端构建
+        steps:
+          - step: npm install
+            name: 安装前端依赖
+            commands:
+              - cd frontend
+              - npm config set registry https://repo.huaweicloud.com/repository/npm/
+              - npm install
+          - step: npm build
+            name: 构建前端产物
+            commands:
+              - cd frontend
+              - npm run build
+          - step: package frontend
+            name: 归档前端产物
+            exports:
+              - frontend-dist
+            commands:
+              - cd frontend && tar -zcf ../frontend-dist.tar.gz dist
+          - step: package backend
+            name: 归档后端工程
+            exports:
+              - backend-src
+            commands:
+              - cd backend && tar -zcf ../backend-src.tar.gz --exclude=target --exclude=uploads .
+
+      - job: backend
+        name: 后端打包
+        steps:
+          - step: mvn package
+            name: Maven 打包
+            commands:
+              - cd backend
+              - mvn -B clean package -DskipTests
+          - step: unit test
+            name: 单元测试
+            commands:
+              - cd backend
+              - mvn -B test
+          - step: package backend
+            name: 归档后端 jar
+            exports:
+              - backend-jar
+            commands:
+              - cd backend && tar -zcf ../backend-jar.tar.gz target/team-platform-0.1.0.jar
+
+  - stage: image
+    name: 镜像构建
+    dependsOn: build
+    jobs:
+      - job: docker
+        name: 构建并推送镜像
+        steps:
+          - step: prepare source
+            name: 合并前后端产物
+            commands:
+              - mkdir -p build/frontend
+              - tar -zxf frontend-dist.tar.gz -C build/frontend
+              - tar -zxf backend-src.tar.gz -C build/backend
+              - tar -zxf backend-jar.tar.gz -C build/backend/target
+              - cp Dockerfile build/Dockerfile
+          - step: docker build
+            name: docker build & push
+            commands:
+              - cd build
+              - docker build -t $IMAGE_REPO:$IMAGE_TAG .
+              - docker login -u $DOCKER_USER -p $DOCKER_PASSWORD $REGION
+              - docker push $IMAGE_REPO:$IMAGE_TAG
+
+  - stage: deploy
+    name: 部署
+    dependsOn: image
+    jobs:
+      - job: deploy
+        name: 部署到服务器
+        steps:
+          - step: deploy
+            name: 拉取镜像并重启
+            commands:
+              - ssh $DEPLOY_USER@$DEPLOY_HOST "cd $DEPLOY_DIR && docker compose pull && docker compose up -d --remove-orphans"
+            env:
+              - name: DOCKER_USER
+                value: $DOCKER_USER
+              - name: DOCKER_PASSWORD
+                value: $DOCKER_PASSWORD
+              - name: REGION
+                value: $REGION
+              - name: IMAGE_REPO
+                value: $IMAGE_REPO
+              - name: IMAGE_TAG
+                value: $IMAGE_TAG

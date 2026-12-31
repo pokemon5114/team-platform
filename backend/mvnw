@@ -1,0 +1,15 @@
+#!/bin/sh
+# 简化版 Maven Wrapper(类 Unix 环境)
+set -e
+MAVEN_VERSION=3.9.9
+BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
+MAVEN_HOME="$BASE_DIR/.mvn/apache-maven-$MAVEN_VERSION"
+
+if [ ! -f "$MAVEN_HOME/bin/mvn" ]; then
+  echo "[mvnw] 首次运行,正在下载 Apache Maven $MAVEN_VERSION ..."
+  curl -fsSL "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/$MAVEN_VERSION/apache-maven-$MAVEN_VERSION-bin.zip" -o /tmp/apache-maven.zip
+  unzip -q -o /tmp/apache-maven.zip -d "$BASE_DIR/.mvn"
+  rm -f /tmp/apache-maven.zip
+fi
+
+"$MAVEN_HOME/bin/mvn" "$@"

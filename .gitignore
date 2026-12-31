@@ -1,0 +1,17 @@
+backend/target/
+backend/.mvn/apache-maven-*/
+backend/uploads/
+frontend/node_modules/
+frontend/dist/
+frontend/vite.config.js.timestamp-*.mjs
+uploads/
+.screenshots/
+*.log
+.codearts/
+backups/
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/
+
+# 本地临时目录与本机路径
+$CLAUDE_JOB_DIR/

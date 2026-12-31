@@ -1,0 +1,17 @@
+services:
+  team-platform:
+    image: ${IMAGE_REPO:-team-platform}:${IMAGE_TAG:-latest}
+    container_name: team-platform
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+      # 生产环境请覆盖为随机密钥
+      JWT_SECRET: ${JWT_SECRET:-Y2hlbmd4aWFvLXRlYW0tcGxhdGZvcm0tanNvbi1zZWNyZXQta2V5LTIwMjYtdmVyc2lvbi1vbmUtYXQtbGVhc3QtMzItYnl0ZXM=}
+      APP_UPLOAD_DIR: /app/uploads
+      # 容器默认使用 H2(无需外部数据库);连接 MySQL 时设为 mysql 并传入 MYSQL_USERNAME/MYSQL_PASSWORD
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-h2}
+    volumes:
+      # 成果附件持久化
+      - ./uploads:/app/uploads
